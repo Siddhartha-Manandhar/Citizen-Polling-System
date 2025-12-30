@@ -1,0 +1,100 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}{{ poll.title }} - Citizen Polling{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="poll-detail-container">
+        <div class="poll-main">
+            <div class="breadcrumb">
+                <a href="{% url 'polls_list' %}">Polls</a> / {{ poll.title }}
+            </div>
+            
+            <h1>{{ poll.title }}</h1>
+            <p class="poll-description-full">{{ poll.description }}</p>
+            
+            <div class="poll-meta">
+                <span>Created {{ poll.created_at|date:"F d, Y" }}</span>
+                <span>•</span>
+                <span>{{ total_votes }} total votes</span>
+            </div>
+
+            <!-- Voting Section -->
+            <div class="voting-section">
+                {% if user_vote %}
+                    <h2>Poll Results</h2>
+                    <p class="voted-message">✓ You voted for: <strong>{{ user_vote.option.option_text }}</strong></p>
+                    
+                    <div class="results">
+                        {% for option in options %}
+                        <div class="result-item">
+                            <div class="result-header">
+                                <span class="option-text">{{ option.option_text }}</span>
+                                <span class="vote-count">{{ option.vote_count }} votes ({{ option.vote_percentage }}%)</span>
+                            </div>
+                            <div class="progress-bar">
+                                <div class="progress-fill" style="width: {{ option.vote_percentage }}%"></div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                {% else %}
+                    <h2>Cast Your Vote</h2>
+                    <form method="post" class="vote-form">
+                        {% csrf_token %}
+                        <input type="hidden" name="vote" value="1">
+                        
+                        <div class="vote-options">
+                            {% for option in options %}
+                            <label class="vote-option">
+                                <input type="radio" name="option" value="{{ option.id }}" required>
+                                <span class="option-label">{{ option.option_text }}</span>
+                            </label>
+                            {% endfor %}
+                        </div>
+                        
+                        <button type="submit" class="btn-primary">Submit Vote</button>
+                    </form>
+                {% endif %}
+            </div>
+
+            <!-- Discussion Section -->
+            <div class="discussion-section">
+                <h2>Discussion ({{ comments.count }} comments)</h2>
+                
+                <!-- Add Comment Form -->
+                <div class="comment-form-container">
+                    <h3>Add Your Comment</h3>
+                    <form method="post" class="comment-form">
+                        {% csrf_token %}
+                        <input type="hidden" name="comment" value="1">
+                        {{ comment_form.comment_text }}
+                        <button type="submit" class="btn-secondary">Post Comment</button>
+                    </form>
+                </div>
+
+                <!-- Comments List -->
+                <div class="comments-list">
+                    {% for comment in comments %}
+                    <div class="comment">
+                        <div class="comment-header">
+                            <strong>{{ comment.user.name }}</strong>
+                            <span class="comment-meta">
+                                {{ comment.user.city }}, {{ comment.user.province }} • 
+                                {{ comment.created_at|date:"M d, Y g:i A" }}
+                            </span>
+                        </div>
+                        <div class="comment-body">
+                            {{ comment.comment_text }}
+                        </div>
+                    </div>
+                    {% empty %}
+                    <p class="no-comments">No comments yet. Be the first to share your thoughts!</p>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

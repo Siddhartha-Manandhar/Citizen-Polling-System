@@ -1,0 +1,45 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}{{ leader.name }} - Political Leaders{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="leader-detail-container">
+        <div class="breadcrumb">
+            <a href="{% url 'leaders_list' %}">Leaders</a> / {{ leader.name }}
+        </div>
+
+        <div class="leader-profile">
+            <div class="leader-header">
+                {% if leader.image_url %}
+                <div class="leader-image-large">
+                    <img src="{{ leader.image_url.url }}" alt="{{ leader.name }}">
+                </div>
+                {% else %}
+                <div class="leader-image-large placeholder">
+                    <span>{{ leader.name|slice:":1" }}</span>
+                </div>
+                {% endif %}
+                
+                <div class="leader-header-info">
+                    <h1>{{ leader.name }}</h1>
+                    <p class="party-affiliation">{{ leader.party }}</p>
+                </div>
+            </div>
+
+            <div class="leader-content">
+                <section class="bio-section">
+                    <h2>Biography</h2>
+                    <p>{{ leader.bio }}</p>
+                </section>
+
+                <section class="works-section">
+                    <h2>Past Works & Achievements</h2>
+                    <p>{{ leader.works }}</p>
+                </section>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

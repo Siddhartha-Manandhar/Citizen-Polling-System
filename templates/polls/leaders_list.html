@@ -1,0 +1,41 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Political Leaders - Citizen Polling{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="page-header">
+        <h1>Political Leaders</h1>
+        <p>Learn about political figures and their contributions</p>
+    </div>
+
+    <div class="leaders-grid">
+        {% for leader in leaders %}
+        <div class="leader-card">
+            {% if leader.image_url %}
+            <div class="leader-image">
+                <img src="{{ leader.image_url.url }}" alt="{{ leader.name }}">
+            </div>
+            {% else %}
+            <div class="leader-image placeholder">
+                <span>{{ leader.name|slice:":1" }}</span>
+            </div>
+            {% endif %}
+            
+            <div class="leader-info">
+                <h2>{{ leader.name }}</h2>
+                <p class="party">{{ leader.party }}</p>
+                <p class="bio-preview">{{ leader.bio|truncatewords:20 }}</p>
+                
+                <a href="{% url 'leader_detail' leader.id %}" class="btn-secondary">View Profile</a>
+            </div>
+        </div>
+        {% empty %}
+        <div class="empty-state">
+            <p>No leaders registered yet.</p>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}

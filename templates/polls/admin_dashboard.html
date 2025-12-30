@@ -1,0 +1,117 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Admin Dashboard - Citizen Polling{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="page-header">
+        <h1>Admin Dashboard</h1>
+        <p>Manage polls, leaders, and monitor system activity</p>
+    </div>
+
+    <!-- Quick Actions -->
+    <div class="admin-actions">
+        <a href="/admin/polls/poll/add/" class="action-btn">
+            <span class="icon">➕</span>
+            <span>Create New Poll</span>
+        </a>
+        <a href="/admin/polls/leader/add/" class="action-btn">
+            <span class="icon">👤</span>
+            <span>Add Leader</span>
+        </a>
+        <a href="/admin/polls/poll/" class="action-btn">
+            <span class="icon">📊</span>
+            <span>Manage Polls</span>
+        </a>
+        <a href="/admin/polls/leader/" class="action-btn">
+            <span class="icon">👥</span>
+            <span>Manage Leaders</span>
+        </a>
+    </div>
+
+    <!-- Statistics -->
+    <div class="stats-grid">
+        <div class="stat-card">
+            <div class="stat-value">{{ total_polls }}</div>
+            <div class="stat-label">Total Polls</div>
+            <div class="stat-sublabel">{{ active_polls }} active</div>
+        </div>
+        
+        <div class="stat-card">
+            <div class="stat-value">{{ total_votes }}</div>
+            <div class="stat-label">Total Votes</div>
+        </div>
+        
+        <div class="stat-card">
+            <div class="stat-value">{{ total_users }}</div>
+            <div class="stat-label">Registered Users</div>
+        </div>
+        
+        <div class="stat-card">
+            <div class="stat-value">{{ total_comments }}</div>
+            <div class="stat-label">Total Comments</div>
+        </div>
+        
+        <div class="stat-card">
+            <div class="stat-value">{{ total_leaders }}</div>
+            <div class="stat-label">Political Leaders</div>
+        </div>
+    </div>
+
+    <!-- Recent Activity -->
+    <div class="dashboard-sections">
+        <div class="dashboard-section">
+            <h2>Most Popular Polls</h2>
+            <div class="activity-list">
+                {% for poll in popular_polls %}
+                <div class="activity-item">
+                    <div>
+                        <strong>{{ poll.title }}</strong>
+                        <span class="activity-meta">{{ poll.vote_count }} votes</span>
+                    </div>
+                    <a href="{% url 'poll_detail' poll.id %}">View</a>
+                </div>
+                {% empty %}
+                <p class="no-data">No polls yet.</p>
+                {% endfor %}
+            </div>
+        </div>
+
+        <div class="dashboard-section">
+            <h2>Recent Votes</h2>
+            <div class="activity-list">
+                {% for vote in recent_votes %}
+                <div class="activity-item">
+                    <div>
+                        <strong>{{ vote.user.name }}</strong> voted on 
+                        <em>{{ vote.poll.title }}</em>
+                        <span class="activity-meta">{{ vote.voted_at|timesince }} ago</span>
+                    </div>
+                </div>
+                {% empty %}
+                <p class="no-data">No votes yet.</p>
+                {% endfor %}
+            </div>
+        </div>
+
+        <div class="dashboard-section">
+            <h2>Recent Comments</h2>
+            <div class="activity-list">
+                {% for comment in recent_comments %}
+                <div class="activity-item">
+                    <div>
+                        <strong>{{ comment.user.name }}</strong> commented on 
+                        <em>{{ comment.poll.title }}</em>
+                        <span class="activity-meta">{{ comment.created_at|timesince }} ago</span>
+                        <p class="comment-preview">{{ comment.comment_text|truncatewords:15 }}</p>
+                    </div>
+                </div>
+                {% empty %}
+                <p class="no-data">No comments yet.</p>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
