@@ -44,12 +44,38 @@ class Leader(models.Model):
         ordering = ['name']
 
 
+class News(models.Model):
+    """
+    Political News model for admin-posted news articles that link to external sources.
+    """
+    title = models.CharField(max_length=300)
+    image = models.ImageField(upload_to='news/', blank=True, null=True, help_text='News article image')
+    source = models.CharField(max_length=200, default='News Source', help_text='News source (e.g., CNN, BBC)')
+    external_link = models.URLField(default='https://example.com', help_text='Link to original article')
+    posted_by = models.ForeignKey(User, on_delete=models.CASCADE, related_name='posted_news')
+    is_featured = models.BooleanField(default=False, help_text='Show as featured news')
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+    
+    def __str__(self):
+        return self.title
+    
+    class Meta:
+        db_table = 'news'
+        verbose_name = 'News Article'
+        verbose_name_plural = 'News Articles'
+        ordering = ['-created_at']
+
+
 class Poll(models.Model):
     """
-    Poll model representing a poll created by administrators.
+    Poll model representing a poll created by users or administrators.
     """
     title = models.CharField(max_length=300)
     description = models.TextField()
+    image = models.ImageField(upload_to='polls/', blank=True, null=True, help_text='Optional image for the poll')
+    created_by = models.ForeignKey(User, on_delete=models.CASCADE, related_name='created_polls', null=True, blank=True)
+    tagged_leaders = models.ManyToManyField(Leader, blank=True, related_name='tagged_polls', help_text='Tag political leaders related to this poll')
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
     is_active = models.BooleanField(default=True, help_text='Is this poll currently active?')
@@ -118,11 +144,12 @@ class Vote(models.Model):
 
 class Comment(models.Model):
     """
-    Comment model for poll discussions.
+    Comment model for poll discussions with reply support.
     """
     user = models.ForeignKey(User, on_delete=models.CASCADE)
     poll = models.ForeignKey(Poll, on_delete=models.CASCADE, related_name='comments')
     comment_text = models.TextField()
+    parent_comment = models.ForeignKey('self', on_delete=models.CASCADE, null=True, blank=True, related_name='replies')
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
     
@@ -133,4 +160,81 @@ class Comment(models.Model):
         db_table = 'comment'
         verbose_name = 'Comment'
         verbose_name_plural = 'Comments'
+        ordering = ['-created_at']
+
+
+class Reaction(models.Model):
+    """
+    Reaction model for Facebook-style reactions on polls.
+    """
+    REACTION_CHOICES = [
+        ('like', '👍 Like'),
+        ('love', '❤️ Love'),
+        ('care', '🤗 Care'),
+        ('haha', '😂 Haha'),
+        ('wow', '😮 Wow'),
+        ('sad', '😢 Sad'),
+        ('angry', '😠 Angry'),
+    ]
+    
+    user = models.ForeignKey(User, on_delete=models.CASCADE)
+    poll = models.ForeignKey(Poll, on_delete=models.CASCADE, related_name='reactions')
+    reaction_type = models.CharField(max_length=10, choices=REACTION_CHOICES)
+    created_at = models.DateTimeField(auto_now_add=True)
+    
+    def __str__(self):
+        return f"{self.user.username} reacted {self.reaction_type} to {self.poll.title}"
+    
+    class Meta:
+        db_table = 'reaction'
+        verbose_name = 'Reaction'
+        verbose_name_plural = 'Reactions'
+        unique_together = ('user', 'poll')  # One reaction per user per poll
+        ordering = ['-created_at']
+
+
+class LeaderVote(models.Model):
+    """
+    Vote model for upvoting/downvoting political leaders.
+    """
+    VOTE_CHOICES = [
+        ('upvote', 'Upvote'),
+        ('downvote', 'Downvote'),
+    ]
+    
+    user = models.ForeignKey(User, on_delete=models.CASCADE)
+    leader = models.ForeignKey(Leader, on_delete=models.CASCADE, related_name='votes')
+    vote_type = models.CharField(max_length=10, choices=VOTE_CHOICES)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+    
+    def __str__(self):
+        return f"{self.user.username} {self.vote_type}d {self.leader.name}"
+    
+    class Meta:
+        db_table = 'leader_vote'
+        verbose_name = 'Leader Vote'
+        verbose_name_plural = 'Leader Votes'
+        unique_together = ('user', 'leader')  # One vote per user per leader
+        ordering = ['-created_at']
+
+
+class LeaderReview(models.Model):
+    """
+    Review/Discussion model for political leaders.
+    """
+    user = models.ForeignKey(User, on_delete=models.CASCADE)
+    leader = models.ForeignKey(Leader, on_delete=models.CASCADE, related_name='reviews')
+    review_text = models.TextField()
+    parent_review = models.ForeignKey('self', on_delete=models.CASCADE, null=True, blank=True, related_name='replies')
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+    
+    def __str__(self):
+        return f"{self.user.username} reviewed {self.leader.name}"
+    
+    class Meta:
+        db_table = 'leader_review'
+        verbose_name = 'Leader Review'
+        verbose_name_plural = 'Leader Reviews'
         ordering = ['-created_at']

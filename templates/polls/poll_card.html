@@ -1,0 +1,128 @@
+{% load static %}
+{% for poll_data in polls_data %}
+<div class="poll-card" data-poll-id="{{ poll_data.poll.id }}">
+    <div class="poll-card-header">
+        <div class="poll-author">
+            <div class="author-avatar">
+                {{ poll_data.poll.created_by.name|first|upper }}
+            </div>
+            <div class="author-info">
+                <strong>{{ poll_data.poll.created_by.name }}</strong>
+                <span class="post-time">{{ poll_data.poll.created_at|timesince }} ago</span>
+            </div>
+        </div>
+        {% if poll_data.poll.id in user_votes %}
+        <span class="badge badge-voted">✓ Voted</span>
+        {% else %}
+        <span class="badge badge-active">Active</span>
+        {% endif %}
+    </div>
+    
+    <div class="poll-content">
+        <h2 class="poll-title">{{ poll_data.poll.title }}</h2>
+        <p class="poll-description">{{ poll_data.poll.description|truncatewords:50 }}</p>
+        
+        {% if poll_data.poll.image %}
+        <div class="poll-image-container">
+            <img src="{{ poll_data.poll.image.url }}" alt="{{ poll_data.poll.title }}" class="poll-image">
+        </div>
+        {% endif %}
+        
+        {% if poll_data.poll.tagged_leaders.exists %}
+        <div class="tagged-leaders">
+            <span class="tag-icon">🏛️</span>
+            <span class="tag-label">Tagged Leaders:</span>
+            {% for leader in poll_data.poll.tagged_leaders.all %}
+                <a href="{% url 'leader_detail' leader.id %}" class="leader-tag">{{ leader.name }}</a>{% if not forloop.last %},{% endif %}
+            {% endfor %}
+        </div>
+        {% endif %}
+    </div>
+    
+    {% if poll_data.total_reactions > 0 %}
+    <div class="reaction-summary">
+        <div class="reaction-icons-display">
+            {% if poll_data.reaction_counts.like %}<span class="reaction-emoji" title="{{ poll_data.reaction_counts.like }} Like">👍</span>{% endif %}
+            {% if poll_data.reaction_counts.love %}<span class="reaction-emoji" title="{{ poll_data.reaction_counts.love }} Love">❤️</span>{% endif %}
+            {% if poll_data.reaction_counts.care %}<span class="reaction-emoji" title="{{ poll_data.reaction_counts.care }} Care">🤗</span>{% endif %}
+            {% if poll_data.reaction_counts.haha %}<span class="reaction-emoji" title="{{ poll_data.reaction_counts.haha }} Haha">😂</span>{% endif %}
+            {% if poll_data.reaction_counts.wow %}<span class="reaction-emoji" title="{{ poll_data.reaction_counts.wow }} Wow">😮</span>{% endif %}
+            {% if poll_data.reaction_counts.sad %}<span class="reaction-emoji" title="{{ poll_data.reaction_counts.sad }} Sad">😢</span>{% endif %}
+            {% if poll_data.reaction_counts.angry %}<span class="reaction-emoji" title="{{ poll_data.reaction_counts.angry }} Angry">😠</span>{% endif %}
+        </div>
+        <span class="reaction-total-count">{{ poll_data.total_reactions }}</span>
+    </div>
+    {% endif %}
+    
+    <div class="poll-stats-bar">
+        <span class="stat">
+            <strong>{{ poll_data.poll.vote_count }}</strong> votes
+        </span>
+        <span class="stat">
+            <strong>{{ poll_data.poll.comments.count }}</strong> comments
+        </span>
+    </div>
+    
+    <div class="poll-reactions">
+        <div class="reaction-buttons">
+            <button class="reaction-btn {% if poll_data.user_reaction == 'like' %}active{% endif %}" 
+                    data-reaction="like" onclick="reactToPoll({{ poll_data.poll.id }}, 'like')">
+                <span class="reaction-icon">👍</span>
+                <span class="reaction-label">Like</span>
+                <span class="reaction-count">{{ poll_data.reaction_counts.like|default:0 }}</span>
+            </button>
+            <button class="reaction-btn {% if poll_data.user_reaction == 'love' %}active{% endif %}" 
+                    data-reaction="love" onclick="reactToPoll({{ poll_data.poll.id }}, 'love')">
+                <span class="reaction-icon">❤️</span>
+                <span class="reaction-label">Love</span>
+                <span class="reaction-count">{{ poll_data.reaction_counts.love|default:0 }}</span>
+            </button>
+            <button class="reaction-btn {% if poll_data.user_reaction == 'care' %}active{% endif %}" 
+                    data-reaction="care" onclick="reactToPoll({{ poll_data.poll.id }}, 'care')">
+                <span class="reaction-icon">🤗</span>
+                <span class="reaction-label">Care</span>
+                <span class="reaction-count">{{ poll_data.reaction_counts.care|default:0 }}</span>
+            </button>
+            <button class="reaction-btn {% if poll_data.user_reaction == 'haha' %}active{% endif %}" 
+                    data-reaction="haha" onclick="reactToPoll({{ poll_data.poll.id }}, 'haha')">
+                <span class="reaction-icon">😂</span>
+                <span class="reaction-label">Haha</span>
+                <span class="reaction-count">{{ poll_data.reaction_counts.haha|default:0 }}</span>
+            </button>
+            <button class="reaction-btn {% if poll_data.user_reaction == 'wow' %}active{% endif %}" 
+                    data-reaction="wow" onclick="reactToPoll({{ poll_data.poll.id }}, 'wow')">
+                <span class="reaction-icon">😮</span>
+                <span class="reaction-label">Wow</span>
+                <span class="reaction-count">{{ poll_data.reaction_counts.wow|default:0 }}</span>
+            </button>
+            <button class="reaction-btn {% if poll_data.user_reaction == 'sad' %}active{% endif %}" 
+                    data-reaction="sad" onclick="reactToPoll({{ poll_data.poll.id }}, 'sad')">
+                <span class="reaction-icon">😢</span>
+                <span class="reaction-label">Sad</span>
+                <span class="reaction-count">{{ poll_data.reaction_counts.sad|default:0 }}</span>
+            </button>
+            <button class="reaction-btn {% if poll_data.user_reaction == 'angry' %}active{% endif %}" 
+                    data-reaction="angry" onclick="reactToPoll({{ poll_data.poll.id }}, 'angry')">
+                <span class="reaction-icon">😠</span>
+                <span class="reaction-label">Angry</span>
+                <span class="reaction-count">{{ poll_data.reaction_counts.angry|default:0 }}</span>
+            </button>
+        </div>
+    </div>
+    
+    <div class="poll-actions">
+        {% if poll_data.poll.id in user_votes %}
+            <a href="{% url 'poll_results' poll_data.poll.id %}" class="action-btn">
+                📊 View Results
+            </a>
+            <a href="{% url 'poll_detail' poll_data.poll.id %}" class="action-btn">
+                💬 Discussion
+            </a>
+        {% else %}
+            <a href="{% url 'poll_detail' poll_data.poll.id %}" class="action-btn action-btn-primary">
+                🗳️ Vote Now
+            </a>
+        {% endif %}
+    </div>
+</div>
+{% endfor %}

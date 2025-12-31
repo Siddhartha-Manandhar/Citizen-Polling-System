@@ -14,6 +14,12 @@
             <h1>{{ poll.title }}</h1>
             <p class="poll-description-full">{{ poll.description }}</p>
             
+            {% if poll.image %}
+            <div class="poll-detail-image">
+                <img src="{{ poll.image.url }}" alt="{{ poll.title }}">
+            </div>
+            {% endif %}
+            
             <div class="poll-meta">
                 <span>Created {{ poll.created_at|date:"F d, Y" }}</span>
                 <span>•</span>
@@ -23,7 +29,12 @@
             <!-- Voting Section -->
             <div class="voting-section">
                 {% if user_vote %}
-                    <h2>Poll Results</h2>
+                    <div class="section-header">
+                        <h2>Poll Results</h2>
+                        <a href="{% url 'poll_results' poll.id %}" class="btn-view-results">
+                            📊 View Detailed Results
+                        </a>
+                    </div>
                     <p class="voted-message">✓ You voted for: <strong>{{ user_vote.option.option_text }}</strong></p>
                     
                     <div class="results">
@@ -77,7 +88,7 @@
                 <!-- Comments List -->
                 <div class="comments-list">
                     {% for comment in comments %}
-                    <div class="comment">
+                    <div class="comment" id="comment-{{ comment.id }}">
                         <div class="comment-header">
                             <strong>{{ comment.user.name }}</strong>
                             <span class="comment-meta">
@@ -88,6 +99,60 @@
                         <div class="comment-body">
                             {{ comment.comment_text }}
                         </div>
+                        <div class="comment-actions">
+                            <button class="btn-reply" onclick="toggleReplyForm({{ comment.id }})">↩ Reply</button>
+                        </div>
+                        
+                        <!-- Reply Form (hidden by default) -->
+                        <div class="reply-form-container" id="reply-form-{{ comment.id }}" style="display: none;">
+                            <form method="post" class="comment-form reply-form">
+                                {% csrf_token %}
+                                <input type="hidden" name="comment" value="1">
+                                <input type="hidden" name="parent_comment_id" value="{{ comment.id }}">
+                                <textarea name="comment_text" class="form-textarea" placeholder="Write your reply..." rows="3" required></textarea>
+                                <div style="margin-top: 10px;">
+                                    <button type="submit" class="btn-secondary">Post Reply</button>
+                                    <button type="button" class="btn-cancel" onclick="toggleReplyForm({{ comment.id }})">Cancel</button>
+                                </div>
+                            </form>
+                        </div>
+                        
+                        <!-- Display Replies -->
+                        {% if comment.replies.all %}
+                        <div class="replies">
+                            {% for reply in comment.replies.all %}
+                            <div class="comment reply" id="comment-{{ reply.id }}">
+                                <div class="comment-header">
+                                    <strong>{{ reply.user.name }}</strong>
+                                    <span class="comment-meta">
+                                        {{ reply.user.city }}, {{ reply.user.province }} • 
+                                        {{ reply.created_at|date:"M d, Y g:i A" }}
+                                    </span>
+                                </div>
+                                <div class="comment-body">
+                                    {{ reply.comment_text }}
+                                </div>
+                                <div class="comment-actions">
+                                    <button class="btn-reply" onclick="toggleReplyForm({{ reply.id }})">↩ Reply</button>
+                                </div>
+                                
+                                <!-- Nested Reply Form -->
+                                <div class="reply-form-container" id="reply-form-{{ reply.id }}" style="display: none;">
+                                    <form method="post" class="comment-form reply-form">
+                                        {% csrf_token %}
+                                        <input type="hidden" name="comment" value="1">
+                                        <input type="hidden" name="parent_comment_id" value="{{ comment.id }}">
+                                        <textarea name="comment_text" class="form-textarea" placeholder="Write your reply..." rows="3" required></textarea>
+                                        <div style="margin-top: 10px;">
+                                            <button type="submit" class="btn-secondary">Post Reply</button>
+                                            <button type="button" class="btn-cancel" onclick="toggleReplyForm({{ reply.id }})">Cancel</button>
+                                        </div>
+                                    </form>
+                                </div>
+                            </div>
+                            {% endfor %}
+                        </div>
+                        {% endif %}
                     </div>
                     {% empty %}
                     <p class="no-comments">No comments yet. Be the first to share your thoughts!</p>
@@ -97,4 +162,22 @@
         </div>
     </div>
 </div>
+
+<script>
+function toggleReplyForm(commentId) {
+    const replyForm = document.getElementById('reply-form-' + commentId);
+    if (replyForm.style.display === 'none') {
+        // Hide all other reply forms
+        document.querySelectorAll('.reply-form-container').forEach(form => {
+            form.style.display = 'none';
+        });
+        // Show this reply form
+        replyForm.style.display = 'block';
+        // Focus on textarea
+        replyForm.querySelector('textarea').focus();
+    } else {
+        replyForm.style.display = 'none';
+    }
+}
+</script>
 {% endblock %}

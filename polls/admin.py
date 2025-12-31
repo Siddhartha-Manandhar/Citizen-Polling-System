@@ -1,6 +1,6 @@
 from django.contrib import admin
 from django.contrib.auth.admin import UserAdmin as BaseUserAdmin
-from .models import User, Leader, Poll, PollOption, Vote, Comment
+from .models import User, Leader, Poll, PollOption, Vote, Comment, Reaction, LeaderVote, LeaderReview, News
 
 
 class CustomUserAdmin(BaseUserAdmin):
@@ -60,8 +60,49 @@ class CommentAdmin(admin.ModelAdmin):
     comment_text_preview.short_description = 'Comment'
 
 
+class ReactionAdmin(admin.ModelAdmin):
+    list_display = ('user', 'poll', 'reaction_type', 'created_at')
+    list_filter = ('reaction_type', 'created_at', 'poll')
+    search_fields = ('user__username', 'poll__title')
+    ordering = ('-created_at',)
+
+
+class LeaderVoteAdmin(admin.ModelAdmin):
+    list_display = ('user', 'leader', 'vote_type', 'created_at')
+    list_filter = ('vote_type', 'created_at', 'leader')
+    search_fields = ('user__username', 'leader__name')
+    ordering = ('-created_at',)
+
+
+class LeaderReviewAdmin(admin.ModelAdmin):
+    list_display = ('user', 'leader', 'review_text_preview', 'created_at')
+    list_filter = ('leader', 'created_at')
+    search_fields = ('user__username', 'leader__name', 'review_text')
+    ordering = ('-created_at',)
+    
+    def review_text_preview(self, obj):
+        return obj.review_text[:50] + '...' if len(obj.review_text) > 50 else obj.review_text
+    review_text_preview.short_description = 'Review'
+
+
+class NewsAdmin(admin.ModelAdmin):
+    list_display = ('title', 'source', 'posted_by', 'is_featured', 'created_at')
+    list_filter = ('is_featured', 'created_at', 'source')
+    search_fields = ('title', 'content', 'source')
+    ordering = ('-created_at',)
+    
+    def save_model(self, request, obj, form, change):
+        if not change:  # If creating new object
+            obj.posted_by = request.user
+        super().save_model(request, obj, form, change)
+
+
 admin.site.register(User, CustomUserAdmin)
 admin.site.register(Leader, LeaderAdmin)
 admin.site.register(Poll, PollAdmin)
 admin.site.register(Vote, VoteAdmin)
 admin.site.register(Comment, CommentAdmin)
+admin.site.register(Reaction, ReactionAdmin)
+admin.site.register(LeaderVote, LeaderVoteAdmin)
+admin.site.register(LeaderReview, LeaderReviewAdmin)
+admin.site.register(News, NewsAdmin)

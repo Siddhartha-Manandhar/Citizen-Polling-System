@@ -1,0 +1,39 @@
+{% load static %}
+{% for news in news_articles %}
+<div class="news-card">
+    <div class="news-card-header">
+        <div class="news-meta">
+            <span class="news-source">{{ news.source }}</span>
+            <span class="news-time">{{ news.created_at|timesince }} ago</span>
+        </div>
+        {% if news.is_featured %}
+        <span class="badge badge-featured">⭐ Featured</span>
+        {% endif %}
+    </div>
+    
+    {% if news.image %}
+    <div class="news-image-container">
+        <a href="{{ news.external_link }}" target="_blank" rel="noopener noreferrer">
+            <img src="{{ news.image.url }}" alt="{{ news.title }}" class="news-image">
+        </a>
+    </div>
+    {% endif %}
+    
+    <div class="news-content">
+        <h2 class="news-title">
+            <a href="{{ news.external_link }}" target="_blank" rel="noopener noreferrer">{{ news.title }}</a>
+        </h2>
+    </div>
+    
+    <div class="news-footer">
+        <div class="news-author">
+            <span>Posted by <strong>{{ news.posted_by.name }}</strong></span>
+        </div>
+        <div class="news-actions">
+            <a href="{{ news.external_link }}" target="_blank" rel="noopener noreferrer" class="btn-read-more">
+                Read Article →
+            </a>
+        </div>
+    </div>
+</div>
+{% endfor %}

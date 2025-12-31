@@ -1,0 +1,85 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}{{ news.title }} - Political News{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="news-detail-container">
+        <div class="breadcrumb">
+            <a href="{% url 'news_list' %}">News</a> / {{ news.title|truncatewords:5 }}
+        </div>
+        
+        <article class="news-article">
+            <header class="news-article-header">
+                {% if news.is_featured %}
+                <span class="badge badge-featured">⭐ Featured News</span>
+                {% endif %}
+                <h1 class="news-article-title">{{ news.title }}</h1>
+                
+                <div class="news-article-meta">
+                    <span class="meta-item">
+                        <strong>Source:</strong> {{ news.source|default:"Citizen Polling News" }}
+                    </span>
+                    <span class="meta-item">
+                        <strong>Posted by:</strong> {{ news.posted_by.name }}
+                    </span>
+                    <span class="meta-item">
+                        <strong>Published:</strong> {{ news.created_at|date:"F d, Y g:i A" }}
+                    </span>
+                </div>
+            </header>
+            
+            {% if news.image %}
+            <div class="news-article-image">
+                <img src="{{ news.image.url }}" alt="{{ news.title }}">
+            </div>
+            {% endif %}
+            
+            <div class="news-article-content">
+                {{ news.content|linebreaks }}
+            </div>
+            
+            {% if news.external_link %}
+            <div class="news-article-source">
+                <p>
+                    <strong>Read the original article:</strong> 
+                    <a href="{{ news.external_link }}" target="_blank" rel="noopener noreferrer">
+                        {{ news.external_link }}
+                    </a>
+                </p>
+            </div>
+            {% endif %}
+        </article>
+        
+        {% if related_news %}
+        <section class="related-news">
+            <h2>Related News</h2>
+            <div class="related-news-grid">
+                {% for article in related_news %}
+                <div class="related-news-card">
+                    {% if article.image %}
+                    <div class="related-news-image">
+                        <a href="{% url 'news_detail' article.id %}">
+                            <img src="{{ article.image.url }}" alt="{{ article.title }}">
+                        </a>
+                    </div>
+                    {% endif %}
+                    <div class="related-news-content">
+                        <h3>
+                            <a href="{% url 'news_detail' article.id %}">{{ article.title|truncatewords:10 }}</a>
+                        </h3>
+                        <p class="related-news-time">{{ article.created_at|timesince }} ago</p>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </section>
+        {% endif %}
+        
+        <div class="news-actions-bottom">
+            <a href="{% url 'news_list' %}" class="btn-secondary">← Back to News</a>
+        </div>
+    </div>
+</div>
+{% endblock %}

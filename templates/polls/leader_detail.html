@@ -25,6 +25,29 @@
                 <div class="leader-header-info">
                     <h1>{{ leader.name }}</h1>
                     <p class="party-affiliation">{{ leader.party }}</p>
+                    
+                    <!-- Voting Section -->
+                    <div class="leader-voting">
+                        <form method="post" style="display: inline;">
+                            {% csrf_token %}
+                            <input type="hidden" name="vote" value="1">
+                            <input type="hidden" name="vote_type" value="upvote">
+                            <button type="submit" class="vote-btn upvote-btn {% if user_vote.vote_type == 'upvote' %}active{% endif %}">
+                                <span class="vote-icon">👍</span>
+                                <span class="vote-count">{{ upvotes }}</span>
+                            </button>
+                        </form>
+                        
+                        <form method="post" style="display: inline;">
+                            {% csrf_token %}
+                            <input type="hidden" name="vote" value="1">
+                            <input type="hidden" name="vote_type" value="downvote">
+                            <button type="submit" class="vote-btn downvote-btn {% if user_vote.vote_type == 'downvote' %}active{% endif %}">
+                                <span class="vote-icon">👎</span>
+                                <span class="vote-count">{{ downvotes }}</span>
+                            </button>
+                        </form>
+                    </div>
                 </div>
             </div>
 
@@ -38,8 +61,142 @@
                     <h2>Past Works & Achievements</h2>
                     <p>{{ leader.works }}</p>
                 </section>
+                
+                <!-- Related Polls Section -->
+                <section class="related-polls-section">
+                    <h2>Related Polls ({{ tagged_polls.count }})</h2>
+                    {% if tagged_polls %}
+                    <div class="related-polls-list">
+                        {% for poll in tagged_polls %}
+                        <div class="poll-item">
+                            <div class="poll-item-header">
+                                <h3><a href="{% url 'poll_detail' poll.id %}">{{ poll.title }}</a></h3>
+                                <span class="poll-meta">
+                                    by {{ poll.created_by.name }} • {{ poll.created_at|timesince }} ago
+                                </span>
+                            </div>
+                            <p class="poll-description">{{ poll.description|truncatewords:30 }}</p>
+                            <div class="poll-item-stats">
+                                <span class="stat-item">🗳️ {{ poll.vote_count }} votes</span>
+                                <span class="stat-item">💬 {{ poll.comments.count }} comments</span>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                    {% else %}
+                    <p class="no-polls">No polls have tagged this leader yet.</p>
+                    {% endif %}
+                </section>
+                
+                <!-- Reviews/Discussion Section -->
+                <section class="reviews-section">
+                    <h2>Reviews & Discussion ({{ total_reviews }} reviews)</h2>
+                    
+                    <!-- Add Review Form -->
+                    <div class="review-form-container">
+                        <h3>Share Your Thoughts</h3>
+                        <form method="post" class="review-form">
+                            {% csrf_token %}
+                            <input type="hidden" name="review" value="1">
+                            <textarea name="review_text" class="form-textarea" placeholder="Write your review about this leader..." rows="4" required></textarea>
+                            <button type="submit" class="btn-secondary">Post Review</button>
+                        </form>
+                    </div>
+
+                    <!-- Reviews List -->
+                    <div class="reviews-list">
+                        {% for review in reviews %}
+                        <div class="review" id="review-{{ review.id }}">
+                            <div class="review-header">
+                                <strong>{{ review.user.name }}</strong>
+                                <span class="review-meta">
+                                    {{ review.user.city }}, {{ review.user.province }} • 
+                                    {{ review.created_at|date:"M d, Y g:i A" }}
+                                </span>
+                            </div>
+                            <div class="review-body">
+                                {{ review.review_text }}
+                            </div>
+                            <div class="review-actions">
+                                <button class="btn-reply" onclick="toggleReviewReplyForm({{ review.id }})">↩ Reply</button>
+                            </div>
+                            
+                            <!-- Reply Form (hidden by default) -->
+                            <div class="reply-form-container" id="review-reply-form-{{ review.id }}" style="display: none;">
+                                <form method="post" class="review-form reply-form">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="review" value="1">
+                                    <input type="hidden" name="parent_review_id" value="{{ review.id }}">
+                                    <textarea name="review_text" class="form-textarea" placeholder="Write your reply..." rows="3" required></textarea>
+                                    <div style="margin-top: 10px;">
+                                        <button type="submit" class="btn-secondary">Post Reply</button>
+                                        <button type="button" class="btn-cancel" onclick="toggleReviewReplyForm({{ review.id }})">Cancel</button>
+                                    </div>
+                                </form>
+                            </div>
+                            
+                            <!-- Display Replies -->
+                            {% if review.replies.all %}
+                            <div class="replies">
+                                {% for reply in review.replies.all %}
+                                <div class="review reply" id="review-{{ reply.id }}">
+                                    <div class="review-header">
+                                        <strong>{{ reply.user.name }}</strong>
+                                        <span class="review-meta">
+                                            {{ reply.user.city }}, {{ reply.user.province }} • 
+                                            {{ reply.created_at|date:"M d, Y g:i A" }}
+                                        </span>
+                                    </div>
+                                    <div class="review-body">
+                                        {{ reply.review_text }}
+                                    </div>
+                                    <div class="review-actions">
+                                        <button class="btn-reply" onclick="toggleReviewReplyForm({{ reply.id }})">↩ Reply</button>
+                                    </div>
+                                    
+                                    <!-- Nested Reply Form -->
+                                    <div class="reply-form-container" id="review-reply-form-{{ reply.id }}" style="display: none;">
+                                        <form method="post" class="review-form reply-form">
+                                            {% csrf_token %}
+                                            <input type="hidden" name="review" value="1">
+                                            <input type="hidden" name="parent_review_id" value="{{ review.id }}">
+                                            <textarea name="review_text" class="form-textarea" placeholder="Write your reply..." rows="3" required></textarea>
+                                            <div style="margin-top: 10px;">
+                                                <button type="submit" class="btn-secondary">Post Reply</button>
+                                                <button type="button" class="btn-cancel" onclick="toggleReviewReplyForm({{ reply.id }})">Cancel</button>
+                                            </div>
+                                        </form>
+                                    </div>
+                                </div>
+                                {% endfor %}
+                            </div>
+                            {% endif %}
+                        </div>
+                        {% empty %}
+                        <p class="no-reviews">No reviews yet. Be the first to share your thoughts about this leader!</p>
+                        {% endfor %}
+                    </div>
+                </section>
             </div>
         </div>
     </div>
 </div>
+
+<script>
+function toggleReviewReplyForm(reviewId) {
+    const replyForm = document.getElementById('review-reply-form-' + reviewId);
+    if (replyForm.style.display === 'none') {
+        // Hide all other reply forms
+        document.querySelectorAll('.reply-form-container').forEach(form => {
+            form.style.display = 'none';
+        });
+        // Show this reply form
+        replyForm.style.display = 'block';
+        // Focus on textarea
+        replyForm.querySelector('textarea').focus();
+    } else {
+        replyForm.style.display = 'none';
+    }
+}
+</script>
 {% endblock %}

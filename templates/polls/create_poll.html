@@ -1,0 +1,145 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Create Poll - Citizen Polling{% endblock %}
+
+{% block content %}
+<div class="container" style="padding-top: 100px;">
+    <div class="poll-container" style="max-width: 800px; margin: 0 auto;">
+        <h2>Create Your Own Poll</h2>
+            <p style="color: #666; margin-bottom: 30px;">Create a poll to get opinions from other citizens. You must provide at least 2 options.</p>
+            
+            {% if messages %}
+                <div class="messages">
+                    {% for message in messages %}
+                        <div class="message {{ message.tags }}">
+                            {{ message }}
+                        </div>
+                    {% endfor %}
+                </div>
+            {% endif %}
+
+            <form method="post" enctype="multipart/form-data" class="poll-form">
+                {% csrf_token %}
+                
+                <div class="form-group">
+                    <label for="{{ form.title.id_for_label }}">Poll Title *</label>
+                    {{ form.title }}
+                    {% if form.title.errors %}
+                        <div class="error-message">{{ form.title.errors }}</div>
+                    {% endif %}
+                </div>
+
+                <div class="form-group">
+                    <label for="{{ form.description.id_for_label }}">Description *</label>
+                    {{ form.description }}
+                    {% if form.description.errors %}
+                        <div class="error-message">{{ form.description.errors }}</div>
+                    {% endif %}
+                </div>
+
+                <div class="form-group">
+                    <label for="{{ form.image.id_for_label }}">Poll Image (Optional)</label>
+                    <div class="image-upload-container">
+                        {{ form.image }}
+                        <div id="image-preview" style="margin-top: 10px; display: none;">
+                            <img id="preview-img" src="" alt="Preview" style="max-width: 100%; max-height: 300px; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1);">
+                        </div>
+                    </div>
+                    {% if form.image.errors %}
+                        <div class="error-message">{{ form.image.errors }}</div>
+                    {% endif %}
+                    <small style="color: #666; display: block; margin-top: 5px;">Upload an image to make your poll more engaging (JPG, PNG, GIF - Max 5MB)</small>
+                </div>
+
+                <div class="form-group">
+                    <label for="{{ form.tagged_leaders.id_for_label }}">{{ form.tagged_leaders.label }}</label>
+                    <div class="leaders-checkbox-container" style="max-height: 200px; overflow-y: auto; border: 1px solid #ddd; padding: 15px; border-radius: 8px; background: #f9f9f9;">
+                        {{ form.tagged_leaders }}
+                    </div>
+                    {% if form.tagged_leaders.errors %}
+                        <div class="error-message">{{ form.tagged_leaders.errors }}</div>
+                    {% endif %}
+                    <small style="color: #666; display: block; margin-top: 5px;">{{ form.tagged_leaders.help_text }}</small>
+                </div>
+
+                <h3 style="margin-top: 30px; margin-bottom: 20px;">Poll Options</h3>
+                
+                <div class="form-group">
+                    <label for="{{ form.option1.id_for_label }}">{{ form.option1.label }}</label>
+                    {{ form.option1 }}
+                    {% if form.option1.errors %}
+                        <div class="error-message">{{ form.option1.errors }}</div>
+                    {% endif %}
+                </div>
+
+                <div class="form-group">
+                    <label for="{{ form.option2.id_for_label }}">{{ form.option2.label }}</label>
+                    {{ form.option2 }}
+                    {% if form.option2.errors %}
+                        <div class="error-message">{{ form.option2.errors }}</div>
+                    {% endif %}
+                </div>
+
+                <div class="form-group">
+                    <label for="{{ form.option3.id_for_label }}">{{ form.option3.label }}</label>
+                    {{ form.option3 }}
+                    {% if form.option3.errors %}
+                        <div class="error-message">{{ form.option3.errors }}</div>
+                    {% endif %}
+                </div>
+
+                <div class="form-group">
+                    <label for="{{ form.option4.id_for_label }}">{{ form.option4.label }}</label>
+                    {{ form.option4 }}
+                    {% if form.option4.errors %}
+                        <div class="error-message">{{ form.option4.errors }}</div>
+                    {% endif %}
+                </div>
+
+                <div class="form-group">
+                    <label for="{{ form.option5.id_for_label }}">{{ form.option5.label }}</label>
+                    {{ form.option5 }}
+                    {% if form.option5.errors %}
+                        <div class="error-message">{{ form.option5.errors }}</div>
+                    {% endif %}
+                </div>
+
+                <div style="margin-top: 30px;">
+                    <button type="submit" class="btn btn-primary" style="width: 100%; padding: 15px; font-size: 16px;">
+                        Create Poll
+                    </button>
+                    <a href="{% url 'polls_list' %}" class="btn btn-secondary" style="display: block; text-align: center; margin-top: 10px; width: 100%; padding: 15px; font-size: 16px; text-decoration: none;">
+                        Cancel
+                    </a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+// Image preview functionality
+document.addEventListener('DOMContentLoaded', function() {
+    const imageInput = document.getElementById('{{ form.image.id_for_label }}');
+    const imagePreview = document.getElementById('image-preview');
+    const previewImg = document.getElementById('preview-img');
+    
+    if (imageInput) {
+        imageInput.addEventListener('change', function(e) {
+            const file = e.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    previewImg.src = e.target.result;
+                    imagePreview.style.display = 'block';
+                };
+                reader.readAsDataURL(file);
+            } else {
+                imagePreview.style.display = 'none';
+            }
+        });
+    }
+});
+</script>
+{% endblock %}

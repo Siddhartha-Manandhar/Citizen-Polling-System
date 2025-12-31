@@ -1,0 +1,454 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ poll.title }} - Results{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="poll-results-container">
+        <div class="breadcrumb">
+            <a href="{% url 'polls_list' %}">Polls</a> / 
+            <a href="{% url 'poll_detail' poll.id %}">{{ poll.title }}</a> / 
+            Results
+        </div>
+        
+        <div class="results-header">
+            <h1>📊 Poll Results</h1>
+            <h2>{{ poll.title }}</h2>
+            <p class="poll-description-full">{{ poll.description }}</p>
+            
+            <div class="results-meta">
+                <span class="meta-item">
+                    <strong>{{ total_votes }}</strong> total votes
+                </span>
+                <span>•</span>
+                <span class="meta-item">
+                    Created {{ poll.created_at|date:"F d, Y" }}
+                </span>
+                {% if user_vote %}
+                <span>•</span>
+                <span class="meta-item voted-badge">
+                    ✓ You voted: {{ user_vote.option.option_text }}
+                </span>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Main Bar Graph Section -->
+        <div class="results-visualization">
+            <h3>Voting Results</h3>
+            
+            {% if total_votes > 0 %}
+                <div class="bar-graph">
+                    {% for result in results_data %}
+                    <div class="bar-item">
+                        <div class="bar-label">
+                            <span class="option-name">{{ result.option.option_text }}</span>
+                            <span class="vote-stats">
+                                <span class="vote-count">{{ result.votes }} vote{{ result.votes|pluralize }}</span>
+                                <span class="vote-percentage">{{ result.percentage }}%</span>
+                            </span>
+                        </div>
+                        <div class="bar-container">
+                            <div class="bar-fill" 
+                                 style="width: {{ result.percentage }}%"
+                                 data-votes="{{ result.votes }}">
+                                <span class="bar-label-inner">{{ result.percentage }}%</span>
+                            </div>
+                        </div>
+                        <div class="bar-details">
+                            <div class="vote-indicators">
+                                {% for i in "x"|rjust:result.votes %}
+                                    <span class="vote-dot"></span>
+                                {% endfor %}
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+
+                <!-- Winner/Leader Highlight -->
+                {% if results_data %}
+                <div class="result-winner">
+                    {% with results_data|first as winner %}
+                        <div class="winner-card">
+                            <span class="winner-icon">🏆</span>
+                            <div class="winner-info">
+                                <h4>Leading Option</h4>
+                                <p class="winner-option">{{ winner.option.option_text }}</p>
+                                <p class="winner-stats">{{ winner.votes }} votes ({{ winner.percentage }}%)</p>
+                            </div>
+                        </div>
+                    {% endwith %}
+                </div>
+                {% endif %}
+
+                <!-- Vote Distribution by Location -->
+                {% if votes_by_city %}
+                <div class="location-stats">
+                    <h3>📍 Top Voting Locations</h3>
+                    <div class="location-grid">
+                        {% for location in votes_by_city %}
+                        <div class="location-item">
+                            <span class="location-name">{{ location.user__city }}, {{ location.user__province }}</span>
+                            <span class="location-votes">{{ location.vote_count }} vote{{ location.vote_count|pluralize }}</span>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+                {% endif %}
+
+                <!-- Statistics Summary -->
+                <div class="statistics-summary">
+                    <h3>📈 Statistics</h3>
+                    <div class="stats-grid">
+                        <div class="stat-box">
+                            <div class="stat-number">{{ total_votes }}</div>
+                            <div class="stat-label">Total Votes</div>
+                        </div>
+                        <div class="stat-box">
+                            <div class="stat-number">{{ results_data|length }}</div>
+                            <div class="stat-label">Options</div>
+                        </div>
+                        <div class="stat-box">
+                            <div class="stat-number">{{ poll.comments.count }}</div>
+                            <div class="stat-label">Comments</div>
+                        </div>
+                        <div class="stat-box">
+                            <div class="stat-number">
+                                {% if total_votes > 0 %}
+                                    {{ total_votes|floatformat:0 }}
+                                {% else %}
+                                    0
+                                {% endif %}
+                            </div>
+                            <div class="stat-label">Participation</div>
+                        </div>
+                    </div>
+                </div>
+
+            {% else %}
+                <div class="no-votes">
+                    <p>No votes have been cast yet. Be the first to vote!</p>
+                    <a href="{% url 'poll_detail' poll.id %}" class="btn-primary">Cast Your Vote</a>
+                </div>
+            {% endif %}
+        </div>
+
+        <!-- Action Buttons -->
+        <div class="results-actions">
+            <a href="{% url 'poll_detail' poll.id %}" class="btn-secondary">
+                {% if user_vote %}
+                    View Discussion
+                {% else %}
+                    Vote Now
+                {% endif %}
+            </a>
+            <a href="{% url 'polls_list' %}" class="btn-secondary">Back to Polls</a>
+        </div>
+    </div>
+</div>
+
+<style>
+.poll-results-container {
+    max-width: 1000px;
+    margin: 0 auto;
+}
+
+.results-header {
+    text-align: center;
+    margin-bottom: 3rem;
+}
+
+.results-header h1 {
+    font-size: 2.5rem;
+    margin-bottom: 0.5rem;
+    color: var(--primary-color);
+}
+
+.results-header h2 {
+    font-size: 1.8rem;
+    margin-bottom: 1rem;
+}
+
+.results-meta {
+    display: flex;
+    justify-content: center;
+    gap: 1rem;
+    flex-wrap: wrap;
+    margin-top: 1rem;
+    color: var(--text-secondary);
+}
+
+.voted-badge {
+    background-color: #d1fae5;
+    color: #065f46;
+    padding: 0.25rem 0.75rem;
+    border-radius: 20px;
+    font-weight: 600;
+}
+
+.results-visualization {
+    background-color: var(--card-bg);
+    padding: 2rem;
+    border-radius: 12px;
+    box-shadow: var(--shadow-lg);
+    margin-bottom: 2rem;
+}
+
+.results-visualization h3 {
+    margin-bottom: 2rem;
+    font-size: 1.5rem;
+    color: var(--text-primary);
+}
+
+/* Bar Graph Styles */
+.bar-graph {
+    display: flex;
+    flex-direction: column;
+    gap: 2rem;
+    margin-bottom: 3rem;
+}
+
+.bar-item {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+}
+
+.bar-label {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-weight: 600;
+}
+
+.option-name {
+    font-size: 1.1rem;
+    color: var(--text-primary);
+}
+
+.vote-stats {
+    display: flex;
+    gap: 1rem;
+    font-size: 0.9rem;
+}
+
+.vote-count {
+    color: var(--text-secondary);
+}
+
+.vote-percentage {
+    color: var(--primary-color);
+    font-weight: 700;
+    font-size: 1rem;
+}
+
+.bar-container {
+    height: 50px;
+    background-color: var(--bg-color);
+    border-radius: 25px;
+    overflow: hidden;
+    position: relative;
+    box-shadow: inset 0 2px 4px rgba(0,0,0,0.1);
+}
+
+.bar-fill {
+    height: 100%;
+    background: linear-gradient(90deg, #3b82f6, #2563eb);
+    border-radius: 25px;
+    transition: width 1s ease-out;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    padding-right: 1rem;
+    position: relative;
+    animation: fillBar 1s ease-out;
+}
+
+@keyframes fillBar {
+    from {
+        width: 0 !important;
+    }
+}
+
+.bar-fill:hover {
+    background: linear-gradient(90deg, #2563eb, #1e40af);
+}
+
+.bar-label-inner {
+    color: white;
+    font-weight: 700;
+    font-size: 0.9rem;
+    text-shadow: 0 1px 2px rgba(0,0,0,0.2);
+}
+
+.bar-details {
+    margin-top: 0.5rem;
+}
+
+.vote-indicators {
+    display: flex;
+    gap: 0.25rem;
+    flex-wrap: wrap;
+}
+
+.vote-dot {
+    width: 8px;
+    height: 8px;
+    background-color: var(--primary-color);
+    border-radius: 50%;
+    display: inline-block;
+}
+
+/* Winner Card */
+.result-winner {
+    margin: 3rem 0;
+}
+
+.winner-card {
+    background: linear-gradient(135deg, #fef3c7, #fde68a);
+    border: 2px solid #f59e0b;
+    border-radius: 12px;
+    padding: 2rem;
+    display: flex;
+    align-items: center;
+    gap: 1.5rem;
+    box-shadow: var(--shadow-md);
+}
+
+.winner-icon {
+    font-size: 3rem;
+}
+
+.winner-info h4 {
+    margin-bottom: 0.5rem;
+    color: #92400e;
+}
+
+.winner-option {
+    font-size: 1.3rem;
+    font-weight: 700;
+    color: var(--text-primary);
+    margin-bottom: 0.5rem;
+}
+
+.winner-stats {
+    color: var(--text-secondary);
+    font-weight: 600;
+}
+
+/* Location Stats */
+.location-stats {
+    margin-top: 3rem;
+}
+
+.location-stats h3 {
+    margin-bottom: 1.5rem;
+}
+
+.location-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+    gap: 1rem;
+}
+
+.location-item {
+    background-color: var(--bg-color);
+    padding: 1rem;
+    border-radius: 8px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-left: 4px solid var(--primary-color);
+}
+
+.location-name {
+    font-weight: 600;
+}
+
+.location-votes {
+    color: var(--text-secondary);
+    font-size: 0.9rem;
+}
+
+/* Statistics Summary */
+.statistics-summary {
+    margin-top: 3rem;
+}
+
+.stats-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 1.5rem;
+    margin-top: 1.5rem;
+}
+
+.stat-box {
+    background-color: var(--bg-color);
+    padding: 1.5rem;
+    border-radius: 8px;
+    text-align: center;
+    border-top: 4px solid var(--primary-color);
+}
+
+.stat-number {
+    font-size: 2.5rem;
+    font-weight: 700;
+    color: var(--primary-color);
+    margin-bottom: 0.5rem;
+}
+
+.stat-label {
+    color: var(--text-secondary);
+    font-size: 0.9rem;
+}
+
+/* No Votes State */
+.no-votes {
+    text-align: center;
+    padding: 4rem 2rem;
+}
+
+.no-votes p {
+    font-size: 1.2rem;
+    color: var(--text-secondary);
+    margin-bottom: 2rem;
+}
+
+/* Action Buttons */
+.results-actions {
+    display: flex;
+    justify-content: center;
+    gap: 1rem;
+    margin-top: 2rem;
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+    .results-header h1 {
+        font-size: 2rem;
+    }
+    
+    .results-header h2 {
+        font-size: 1.5rem;
+    }
+    
+    .bar-container {
+        height: 40px;
+    }
+    
+    .winner-card {
+        flex-direction: column;
+        text-align: center;
+    }
+    
+    .location-grid {
+        grid-template-columns: 1fr;
+    }
+    
+    .stats-grid {
+        grid-template-columns: repeat(2, 1fr);
+    }
+}
+</style>
+{% endblock %}

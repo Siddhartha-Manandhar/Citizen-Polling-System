@@ -1,0 +1,87 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Political News - Citizen Polling{% endblock %}
+
+{% block content %}
+<div class="container feed-container">
+    <div class="feed-header">
+        <div>
+            <h1>Political News</h1>
+            <p>Stay updated with the latest political news and developments</p>
+        </div>
+    </div>
+
+    <div class="news-feed" id="news-feed">
+        {% include 'polls/news_card.html' %}
+    </div>
+    
+    {% if has_more %}
+    <div class="loading-indicator" id="loading-indicator" style="display: none;">
+        <div class="spinner"></div>
+        <p>Loading more news...</p>
+    </div>
+    {% endif %}
+    
+    <div class="end-of-feed" id="end-of-feed" style="display: none;">
+        <p>You've reached the end of the news feed! 🎉</p>
+    </div>
+</div>
+
+<script>
+let currentPage = 1;
+let isLoading = false;
+let hasMore = {{ has_more|lower }};
+
+// Infinite scroll
+window.addEventListener('scroll', function() {
+    if (isLoading || !hasMore) return;
+    
+    const scrollPosition = window.innerHeight + window.scrollY;
+    const pageHeight = document.documentElement.scrollHeight;
+    
+    // Load more when user scrolls to 80% of the page
+    if (scrollPosition >= pageHeight * 0.8) {
+        loadMoreNews();
+    }
+});
+
+function loadMoreNews() {
+    isLoading = true;
+    document.getElementById('loading-indicator').style.display = 'block';
+    
+    currentPage++;
+    
+    fetch(`?page=${currentPage}`, {
+        headers: {
+            'X-Requested-With': 'XMLHttpRequest'
+        }
+    })
+    .then(response => response.json())
+    .then(data => {
+        document.getElementById('loading-indicator').style.display = 'none';
+        
+        if (data.html) {
+            const tempDiv = document.createElement('div');
+            tempDiv.innerHTML = data.html;
+            const newCards = tempDiv.querySelectorAll('.news-card');
+            newCards.forEach(card => {
+                document.getElementById('news-feed').appendChild(card);
+            });
+        }
+        
+        hasMore = data.has_more;
+        isLoading = false;
+        
+        if (!hasMore) {
+            document.getElementById('end-of-feed').style.display = 'block';
+        }
+    })
+    .catch(error => {
+        console.error('Error loading news:', error);
+        document.getElementById('loading-indicator').style.display = 'none';
+        isLoading = false;
+    });
+}
+</script>
+{% endblock %}

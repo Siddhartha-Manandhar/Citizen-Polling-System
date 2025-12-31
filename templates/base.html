@@ -16,6 +16,8 @@
             {% if user.is_authenticated %}
             <div class="nav-links">
                 <a href="{% url 'polls_list' %}">Polls</a>
+                <a href="{% url 'create_poll' %}">Create Poll</a>
+                <a href="{% url 'news_list' %}">News</a>
                 <a href="{% url 'leaders_list' %}">Leaders</a>
                 {% if user.is_admin %}
                 <a href="{% url 'admin_dashboard' %}">Dashboard</a>
